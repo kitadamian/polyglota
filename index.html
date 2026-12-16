@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>POLYGLOTA – gra o językach świata</title>
+<style>
+  :root{
+    --bg:#f4f1ea; --card:#ffffff; --text:#1f2430; --muted:#6b7280;
+    --accent:#7c3aed; --accent2:#0ea5e9; --ok:#16a34a; --bad:#dc2626;
+    --border:#e5e0d5; --shadow:0 4px 18px rgba(0,0,0,.08);
+    --gold:#b45309;
+  }
+  html[data-theme="dark"]{
+    --bg:#0f1218; --card:#1a1f2b; --text:#e8eaf0; --muted:#9aa2b1;
+    --accent:#a78bfa; --accent2:#38bdf8; --ok:#4ade80; --bad:#f87171;
+    --border:#2a3140; --shadow:0 4px 18px rgba(0,0,0,.4);
+    --gold:#fbbf24;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:"Segoe UI", system-ui, -apple-system, sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh;
+    transition:background .3s, color .3s;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{max-width:720px; margin:0 auto; padding:12px 12px 48px;}
+  header.top{
+    display:flex; align-items:center; gap:8px; justify-content:space-between;
+    padding:10px 4px 14px; flex-wrap:wrap;
+  }
+  .logo{font-size:1.25rem; font-weight:800; letter-spacing:1px;}
+  .logo span{color:var(--accent);}
+  .toggles{display:flex; gap:8px;}
+  button.icon{
+    background:var(--card); border:1px solid var(--border); color:var(--text);
+    width:42px; height:42px; border-radius:12px; font-size:1.15rem; cursor:pointer;
+    box-shadow:var(--shadow); transition:transform .1s;
+  }
+  button.icon:active{transform:scale(.92);}
+  button.icon.off{opacity:.45;}
+  .screen{display:none; animation:fade .25s ease;}
+  .screen.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:16px;
+    padding:16px; box-shadow:var(--shadow); margin-bottom:12px;
+  }
+  h1{font-size:1.7rem; margin-bottom:6px;}
+  h2{font-size:1.15rem; margin-bottom:10px;}
+  p.lead{color:var(--muted); margin-bottom:14px; line-height:1.5;}
+  .btn{
+    display:block; width:100%; text-align:left; background:var(--card);
+    border:1.5px solid var(--border); color:var(--text); border-radius:14px;
+    padding:14px 16px; font-size:1rem; cursor:pointer; margin-bottom:10px;
+    box-shadow:var(--shadow); transition:transform .1s, border-color .2s; font-weight:600;
+  }
+  .btn:hover{border-color:var(--accent);}
+  .btn:active{transform:scale(.98);}
+  .btn.primary{background:linear-gradient(120deg, var(--accent), var(--accent2)); color:#fff; border:none; text-align:center; font-size:1.1rem; padding:16px;}
+  .btn .sub{display:block; font-weight:400; font-size:.82rem; color:var(--muted); margin-top:2px;}
+  .btn.primary .sub{color:rgba(255,255,255,.85);}
+  .pills{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;}
+  .pill{
+    padding:8px 14px; border-radius:999px; border:1.5px solid var(--border);
+    background:var(--card); color:var(--text); cursor:pointer; font-size:.9rem; font-weight:600;
+  }
+  .pill.sel{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .hud{display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; font-size:.9rem;}
+  .hud .stat{background:var(--card); border:1px solid var(--border); border-radius:10px; padding:6px 10px; font-weight:700;}
+  .hearts{letter-spacing:2px;}
+  .qtext{font-size:1.12rem; font-weight:700; line-height:1.45; margin:8px 0 14px;}
+  .opt{
+    display:block; width:100%; text-align:left; background:var(--card);
+    border:2px solid var(--border); color:var(--text); border-radius:14px;
+    padding:13px 15px; font-size:.98rem; cursor:pointer; margin-bottom:9px; transition:.15s;
+  }
+  .opt:hover:not(:disabled){border-color:var(--accent);}
+  .opt.correct{border-color:var(--ok); background:color-mix(in srgb, var(--ok) 15%, var(--card));}
+  .opt.wrong{border-color:var(--bad); background:color-mix(in srgb, var(--bad) 15%, var(--card));}
+  .opt:disabled{cursor:default;}
+  .explain{font-size:.88rem; color:var(--muted); line-height:1.45; margin-top:4px; min-height:20px;}
+  .explain b.ok{color:var(--ok);} .explain b.no{color:var(--bad);}
+  .center{text-align:center;}
+  .bigscore{font-size:2.6rem; font-weight:800; color:var(--accent); margin:8px 0;}
+  .rank{font-size:1.15rem; font-weight:700; margin-bottom:6px;}
+  .factcard{border-left:4px solid var(--accent);}
+  a.link{color:var(--accent2); text-decoration:none; word-break:break-all;}
+  a.link:hover{text-decoration:underline;}
+  .reslist .card{padding:14px;}
+  .reslist h3{font-size:1rem; margin-bottom:3px;}
+  .reslist .desc{font-size:.85rem; color:var(--muted); line-height:1.45; margin-bottom:6px;}
+  .badge{display:inline-block; font-size:.7rem; font-weight:700; padding:2px 8px; border-radius:999px; background:color-mix(in srgb, var(--ok) 18%, var(--card)); color:var(--ok); margin-left:6px; vertical-align:middle;}
+  .small{font-size:.78rem; color:var(--muted); line-height:1.5;}
+  .back{background:none; border:none; color:var(--accent); font-size:.95rem; cursor:pointer; padding:8px 2px; font-weight:700;}
+  .hidden{display:none !important;}
+  .shuffle{display:flex; align-items:flex-start; gap:10px; margin-bottom:12px;}
+  .shuffle .em{font-size:1.6rem;}
+  .shuffle .t{font-size:.92rem; line-height:1.5;}
+  .shuffle .src{font-size:.75rem; color:var(--muted); margin-top:3px;}
+  footer.bottom{margin-top:22px; text-align:center; font-size:.8rem; color:var(--muted); line-height:1.7;}
+  @media (max-width:480px){
+    h1{font-size:1.4rem;}
+    .qtext{font-size:1.02rem;}
+    .wrap{padding:8px 8px 40px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="logo">🌐 POLY<span>GLOTA</span></div>
+    <div class="toggles">
+      <button class="icon" id="btnTheme" title="Tryb ciemny/jasny" aria-label="Zmień motyw">🌙</button>
+      <button class="icon" id="btnMusic" title="Muzyka w tle" aria-label="Muzyka w tle">🎵</button>
+      <button class="icon" id="btnSfx" title="Efekty dźwiękowe" aria-label="Efekty dźwiękowe">🔊</button>
+    </div>
+  </header>
+
+  <!-- ============ MENU ============ -->
+  <section class="screen active" id="scr-menu">
+    <div class="card center">
+      <h1>POLYGLOTA</h1>
+      <p class="lead">Gra, która uczy: quiz o językach świata, ich popularności, ciekawostkach językowych i komunikacji międzykulturowej. Plus biblioteka darmowych, oficjalnych źródeł do nauki.</p>
+      <button class="btn primary" onclick="startQuiz()">▶ Graj</button>
+      <button class="btn" onclick="show('facts')">💡 Ciekawostka dnia</button>
+      <button class="btn" onclick="show('res')">📚 Biblioteka źródeł<span class="sub">Darmowe kursy • fora i grupy • poligloci</span></button>
+      <button class="btn" onclick="show('about')">👤 O autorze i źródłach danych</button>
+    </div>
+    <div class="card factcard">
+      <div class="small"><b>Wiedza to wynik:</b> za każdą poprawną odpowiedź dostajesz punkty, a za serię bez pomyłki — bonusy. Masz 3 życia. Powodzenia!</div>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ: wybór kategorii ============ -->
+  <section class="screen" id="scr-start">
+    <button class="back" onclick="show('menu')">← Menu</button>
+    <div class="card">
+      <h2>Wybierz kategorię</h2>
+      <div class="pills" id="catPills">
+        <button class="pill sel" data-cat="mix">🎲 Mieszane</button>
+        <button class="pill" data-cat="swiat">🌍 Języki świata</button>
+        <button class="pill" data-cat="ciekawostki">💡 Ciekawostki</button>
+        <button class="pill" data-cat="helo">🗣️ Rozpoznaj język</button>
+        <button class="pill" data-cat="komunikacja">🤝 Komunikacja</button>
+      </div>
+      <button class="btn primary" onclick="beginRound()">Start! (do 12 pytań)</button>
+      <p class="small">Dane liczbowe pochodzą z bazy Ethnologue (wyd. 2025) i są przybliżone — liczby mówiących stale się zmieniają.</p>
+    </div>
+  </section>
+
+  <!-- ============ QUIZ: pytanie ============ -->
+  <section class="screen" id="scr-quiz">
+    <div class="hud">
+      <span class="stat">⭐ <span id="score">0</span></span>
+      <span class="stat">Pytanie <span id="qnum">1</span>/<span id="qtotal">12</span></span>
+      <span class="stat">🔥 Seria: <span id="streak">0</span></span>
+      <span class="stat hearts" id="hearts">❤️❤️❤️</span>
+    </div>
+    <div class="card">
+      <div class="small" id="qcat"></div>
+      <div class="qtext" id="qtext"></div>
+      <div id="opts"></div>
+      <div class="explain" id="explain"></div>
+      <button class="btn primary hidden" id="btnNext" onclick="nextQ()">Dalej →</button>
+    </div>
+  </section>
+
+  <!-- ============ WYNIKI ============ -->
+  <section class="screen" id="scr-result">
+    <div class="card center">
+      <h2>Koniec rundy!</h2>
+      <div class="bigscore" id="finalScore">0</div>
+      <div class="rank" id="rank"></div>
+      <p class="small" id="rankDesc"></p>
+      <button class="btn primary" onclick="startQuiz()">Zagraj ponownie</button>
+      <button class="btn" onclick="show('menu')">← Menu główne</button>
+    </div>
+  </section>
+
+  <!-- ============ CIEKAWOSTKI ============ -->
+  <section class="screen" id="scr-facts">
+    <button class="back" onclick="show('menu')">← Menu</button>
+    <div class="card factcard shuffle" id="factBox"></div>
+    <button class="btn" onclick="nextFact()">🔁 Następna ciekawostka</button>
+    <p class="small">Ciekawostki oparto m.in. na Ethnologue (ethnologue.com), Encyclopaedia Britannica i oficjalnych materiałach instytucji językowych wymienionych w zakładce „O autorze”.</p>
+  </section>
+
+  <!-- ============ BIBLIOTEKA ============ -->
+  <section class="screen" id="scr-res">
+    <button class="back" onclick="show('menu')">← Menu</button>
+    <div class="pills">
+      <button class="pill sel" data-tab="kursy">🎓 Darmowe kursy</button>
+      <button class="pill" data-tab="fora">💬 Fora i grupy</button>
+      <button class="pill" data-tab="poligloci">🧠 Poligloci</button>
+    </div>
+    <div class="reslist" id="tab-kursy"></div>
+    <div class="reslist hidden" id="tab-fora"></div>
+    <div class="reslist hidden" id="tab-poligloci"></div>
+  </section>
+
+  <!-- ============ O AUTORZE ============ -->
+  <section class="screen" id="scr-about">
+    <button class="back" onclick="show('menu')">← Menu</button>
+    <div class="card">
+      <h2>👤 O autorze</h2>
+      <p class="lead">Gra POLYGLOTA powstała z myślą o pasjonatach języków w każdym wieku — od uczących się „dla siebie”, przez polyglotów, aż po osoby uczące się języków zawodowo i podróżniczo.</p>
+      <p>Autor: <b>Damian Kita</b><br>
+      <a class="link" href="https://linktr.ee/kitadamian" target="_blank" rel="noopener">linktr.ee/kitadamian</a></p>
+    </div>
+    <div class="card">
+      <h2>🔎 Źródła danych i materiałów</h2>
+      <p class="small">Statystyki liczby mówiących: <a class="link" href="https://www.ethnologue.com" target="_blank" rel="noopener">Ethnologue</a> (wyd. 2025) — dane przybliżone, zmienne w czasie. Pozycja francuskiego: OIF (francophonie.org). Pozostałe fakty językowe: Encyclopaedia Britannica oraz oficjalne strony wymienionych instytucji. Łącza do wszystkich materiałów znajdziesz w zakładce „Biblioteka źródeł”.</p>
+      <p class="small" style="margin-top:8px">Ograniczenie: liczby mówiących poszczególnych języków są szacunkowe (różne metody liczenia w państwach, granice język–dialekt). Gra nie obejmuje wszystkich ~7000 języków świata.</p>
+    </div>
+  </section>
+
+  <footer class="bottom">
+    POLYGLOTA © 2026 Damian Kita · <a class="link" href="https://linktr.ee/kitadamian" target="_blank" rel="noopener">linktr.ee/kitadamian</a><br>
+    Rozrywka · informacja · edukacja
+  </footer>
+</div>
+
+<script>
+/* ============ DANE: PYTANIA ============ */
+const CATS = {
+  swiat:{n:"🌍 Języki świata", c:"#0ea5e9"},
+  ciekawostki:{n:"💡 Ciekawostki językowe", c:"#7c3aed"},
+  helo:{n:"🗣️ Rozpoznaj język", c:"#16a34a"},
+  komunikacja:{n:"🤝 Komunikacja międzykulturowa", c:"#b45309"}
+};
+const Q = [
+  // --- Języki świata ---
+  {c:"swiat", q:"Który język ma NAJWIĘCEJ mówiących ogółem (ojczystych + drugi język)?", o:["Chiński mandaryński","Angielski","Hiszpański","Hindi"], a:1, w:"Według Ethnologue (2025) angielski ma ok. 1,5 mld mówiących ogółem — głównie dzięki ogromnej liczbie osób uczących się go jako obcego."},
+  {c:"swiat", q:"Który język ma najwięcej mówiących jako JĘZYK OJCZYSTY?", o:["Angielski","Hiszpański","Chiński mandaryński","Arabski"], a:2, w:"Mandaryński ma ok. 950–1000 mln native speakerów — to rekord, mimo że angielski wygrywa w klasyfikacji ogólnej."},
+  {c:"swiat", q:"Ile języków ma status oficjalnego języka ONZ?", o:["4","6","8","12"], a:1, w:"Sześć: arabski, chiński, angielski, francuski, rosyjski i hiszpański."},
+  {c:"swiat", q:"Ile języków oficjalnych ma Unia Europejska?", o:["24","27","16","31"], a:0, w:"24 języki urzędowe — każde państwo członkowskie wnosi swój język (lub języki, np. Irlandia i Belgia)."},
+  {c:"swiat", q:"Które państwo ma największą liczbę języków używanych na swoim terytorium?", o:["Indie","Nigeria","Papua-Nowa Gwinea","Indonezja"], a:2, w:"Papua-Nowa Gwinea — ponad 800 języków! Rekord świata według Ethnologue."},
+  {c:"swiat", q:"Szacuje się, że na świecie istnieje około...", o:["1000 języków","3000 języków","7000 języków","15 000 języków"], a:2, w:"Ethnologue kataloguje ok. 7000 żywych języków. Naukowcy ostrzegają, że duża część jest zagrożona wymarciem."},
+  {c:"swiat", q:"Który język jest oficjalny (urzędowy) w największej liczbie państw świata?", o:["Francuski","Hiszpański","Angielski","Arabski"], a:2, w:"Angielski — status urzędowy w ponad 50 krajach i terytoriach, często jako język drugi."},
+  {c:"swiat", q:"Jaki język urzędowy jest w Brazylii?", o:["Hiszpański","Portugalski","Brazylijski","Angielski"], a:1, w:"Portugalski — dlatego Brazylia jest największą krajem lusofonii, a nie hispanofonii."},
+  {c:"swiat", q:"Według OIF (Organizacji Międzynarodowej Frankofonii) po francusku mówi ogółem ok. ...", o:["150 mln","300 mln","500 mln","800 mln"], a:1, w:"OIF szacuje ponad 300 mln frankofonów, z czego większość mieszka w Afryce."},
+  {c:"swiat", q:"Który język obcy jest najczęściej uczony na świecie?", o:["Francuski","Angielski","Niemiecki","Japoński"], a:1, w:"Angielski jest dominującym językiem obcym w szkołach niemal całego świata — ponad miliard uczących się."},
+  {c:"swiat", q:"Który język dominuje w treściach internetu?", o:["Chiński","Hiszpański","Angielski","Rosyjski"], a:2, w:"Angielski odpowiada za ok. połowę treści WWW, choć użytkowników internetu z innych języków jest coraz więcej."},
+  {c:"swiat", q:"Hindi i urdu to w mowie bardzo zbliżone języki. Główna różnica to...", o:["Pismo i słownictwo oficjalne","Gramatyka","Wymowa samogłosek","Nic — to ten sam język"], a:0, w:"Hindi używa pisma dewanagari i zapożyczeń sanskryckich, urdu — pisma nastalik (arabskiego) i zapożyczeń persko-arabskich."},
+  // --- Ciekawostki ---
+  {c:"ciekawostki", q:"Który język w Europie jest tzw. izolatem — nie spokrewnionym z żadnym innym językiem?", o:["Węgierski","Baskijski","Fiński","Maltański"], a:1, w:"Baskijski (euskara) jest jedynym językowym izolatem w Europie — jego pochodzenie do dziś jest zagadką naukową."},
+  {c:"ciekawostki", q:"Esperanto (1887) powstało, by ułatwić komunikację międzynarodową. Jego twórca, L.L. Zamenhof, pochodził z...", o:["Warszawy","Wilna","Białegostoku","Krakowa"], a:2, w:"Ludwik Łazarz Zamenhof urodził się w Białymstoku. Esperanto to najżywotniejszy język planowy świata."},
+  {c:"ciekawostki", q:"Koreańskie pismo hangul stworzono w XV w. Kto je zaprojektował?", o:["Mnisi buddyjscy","Król Sejong Wielki","Kupcy z Chin","Misjonarze"], a:1, w:"Król Sejong Wielki (1443–1446) stworzył hangul, by każdy Koreańczyk mógł umieć pisać. Uważa się je za jedno z najbardziej przemyślanych pism świata."},
+  {c:"ciekawostki", q:"Ile przypadków gramatycznych ma język polski?", o:["4","6","7","9"], a:2, w:"Siedem: mianownik, dopełniacz, celownik, biernik, narzędnik, miejscownik i wołacz."},
+  {c:"ciekawostki", q:"Który z tych języków jest językiem tonalnym (ton zmienia znaczenie słowa)?", o:["Koreański","Polski","Mandaryński","Niemiecki"], a:2, w:"W mandaryńskim są 4 tony (plus neutralny): „mā, má, mǎ, mà” znaczy odpowiednio „matka, konopie, koń, przeklinać”."},
+  {c:"ciekawostki", q:"Rekordzistą liczby fonemów jest język !Xóõ z Botswany (z clickami), a rekordzistą najmniejszego zapasu dźwięków...", o:["Rotokas (Papua-Nowa Gwinea)","Hawajski","Łaciński","Duński"], a:0, w:"Rotokas ma tylko ok. 11 fonemów — najmniej na świecie. Dla porównania: !Xóõ ma ich ponad 100."},
+  {c:"ciekawostki", q:"Słowo „dziewięćsetdziewięćdziesięciodziewięcionarodowościowego” jest w Polsce słynne, ponieważ...", o:["Najdłużej je wymawia się w telewizji","To jedno z najdłuższych poprawnych słów polskich","Pochodzi z łaciny","Było hasłem reklamowym"], a:1, w:"To jeden z kandydatów na najdłuższe słowo języka polskiego (54 litery). Polskie fleksja i słowotwórstwo pozwalają budować takie kolosy."},
+  {c:"ciekawostki", q:"Który system pisma jest dziś używany przez największą liczbę języków?", o:["Chiński","Łaciński","Arabski","Cyrylica"], a:1, w:"Pismo łacińskie — używa go ok. 70% języków mających system pisma."},
+  {c:"ciekawostki", q:"Największy alfabet świata (ok. 74 litery) ma język...", o:["Khmerski (kambodżański)","Rosyjski","Arabski","Grecki"], a:0, w:"Khmerski ma najdłuższy alfabet w praktycznym użyciu — 74 litery. Polskie 32 litery to spory komfort. 😉"},
+  {c:"ciekawostki", q:"Co w języku polskim jest nietypowe na tle innych języków europejskich?", o:["Brak czasów","Sześć różnych form pytania zależnie od przypadku (kogo? czego? czemu?...)","Brak słowa na „tak”","Alfabet bez samogłosek"], a:1, w:"Polski ma rozbudowany system zaimków pytających odmieniających się przez przypadki: kogo, komu, czego, czemu, czym, o kim. Rzeczowniki odmieniają się dodatkowo przez ożywioność (biernik: widzę psa, ale widzę stół)."},
+  {c:"ciekawostki", q:"„Szczęście” po węgiersku to „boldogság”. Węgierski (magyar) jest spokrewniony z...", o:["Fińskim i estońskim","Niemieckim","Rosyjskim","Rumuńskim"], a:0, w:"Węgierski należy do rodziny ugrofińskiej — jego najbliżsi krewni to języki mansyjski i chantyjski, a dalej fiński i estoński."},
+  {c:"ciekawostki", q:"Język migowy (np. polski język migowy) to...", o:["Uniwersalny język dla całego świata","Pełnoprawny, naturalny język z własną gramatyką","Kod pantomimy","Uproszczony zestaw znaków"], a:1, w:"Języki migowe są pełnoprawnymi językami o własnej gramatyce — i są różne w różnych krajach! Polski migowy ≠ amerykański ASL ≠ brytyjski BSL."},
+  // --- Rozpoznaj język ---
+  {c:"helo", q:"„Hola, ¿cómo estás?” — o jaki język chodzi?", o:["Portugalski","Włoski","Hiszpański","Kataloński"], a:2, w:"Hiszpański — „hola” to „cześć”. Po portugalsku będzie „olá”, po włosku „ciao”."},
+  {c:"helo", q:"„こんにちは、お元気ですか” (konnichiwa, o-genki desu ka) — to...", o:["Koreański","Japoński","Chiński","Wietnamski"], a:1, w:"Japoński. Koreański zapisuje się alfabetem hangul (안녕하세요), a chiński znakami uproszczonymi (你好)."},
+  {c:"helo", q:"„Obrigado” — podziękowanie po...", o:["Hiszpańsku","Włosku","Portugalsku","Rumuńsku"], a:2, w:"Portugalsku! „Obrigado” mówi mężczyzna, kobieta mówi „obrigada”. Hiszpańskie odpowiedniki to „gracias”."},
+  {c:"helo", q:"„안녕하세요” (annyeonghaseyo) — to „dzień dobry” po...", o:["Japońsku","Koreańsku","Mandaryńsku","Tajsku"], a:1, w:"Koreańsku. Dosłownie: „Czy jesteś w spokoju?”. Notacja alfabetem hangul zdradza język."},
+  {c:"helo", q:"„Merci beaucoup” — dziękuję po...", o:["Francusku","Włosku","Hiszpańsku","Belgijsku"], a:0, w:"Francusku. „Merci” pochodzi z francuskiego (przez staro-francuski z łac. mercedem — nagroda)."},
+  {c:"helo", q:"„Спасибо большое” — to podziękowanie po...", o:["Ukraińsku","Polsku","Rosyjsku","Bułgarsku"], a:2, w:"Rosyjsku — „spasibo” pochodzi z połączenia „spasi bog” (niech Bóg zbawi)."},
+  {c:"helo", q:"„Namaste” — to klasyczne powitanie po...", o:["Hindi","Arabsku","Tajsku","Indonezyjsku"], a:0, w:"Hindi (i sanskrycie) — dosłownie „kłaniam się tobie”, towarzyszy mu gest złożonych dłoni."},
+  {c:"helo", q:"„Teşekkür ederim” — dziękuję po...", o:["Grecku","Turecku","Węgiersku","Arabsku"], a:1, w:"Turecku. Krótsza wersja: „sağol”."},
+  {c:"helo", q:"„Vielen Dank” — to podziękowanie po...", o:["Holendersku","Niemiecku","Szwedzku","Czesku"], a:1, w:"Niemiecku. Po holendersku będzie „heel erg bedankt”, a po szwedzku „tack så mycket”."},
+  {c:"helo", q:"„Kiitos paljon” — to podziękowanie po...", o:["Estońsku","Fińsku","Węgiersku","Litewsku"], a:1, w:"Fińsku. Estoński ma podobnie brzmiące „aitäh”, a węgierskie to „köszönöm”."},
+  // --- Komunikacja ---
+  {c:"komunikacja", q:"Ile języków urzędowych ma Szwajcaria?", o:["1","2","4","6"], a:2, w:"Cztery: niemiecki, francuski, włoski i romansz (retoromański). Bez „języka szwajcarskiego”!"},
+  {c:"komunikacja", q:"Gest „OK” (kółko z palców) jest obraźliwy m.in. w...", o:["Kanadzie","Australii","Brazylii i Turcji","Norwegii"], a:2, w:"W Brazylii i Turcji ten gest jest uznawany za wulgarny. Komunikacja pozawerbalna różni się między kulturami!"},
+  {c:"komunikacja", q:"Pytanie „How are you?” w codziennym języku angielskim to najczęściej...", o:["Prawdziwe zapytanie o zdrowie","Formuła grzecznościowa (jak „dzień dobry”)","Zaproszenie do rozmowy o pracy","Test znajomości języka"], a:1, w:"To formuła grzecznościowa. Poprawna odpowiedź to zwykle „Fine, thanks — and you?”, nie opis stanu zdrowia."},
+  {c:"komunikacja", q:"Japońskie „hai” podczas rozmowy (tzw. aizuchi) oznacza zwykle...", o:["„Tak, zgadzam się”","„Słucham Cię” (sygnał uważnego słuchania)","„Nie”","„Nie wiem”"], a:1, w:"Aizuchi to sygnały uważnego słuchania. „Hai” nie zawsze oznacza zgodę — częsty błąd kulturowy!"},
+  {c:"komunikacja", q:"W kulturach Ameryki Łacińskiej i południowej Europy rozmówcy stoją zwykle...", o:["Bardziej oddalone niż w Polsce","Bliżej siebie niż w Polsce","Bliżej niż 30 cm w biurze","Zawsze z rękami za plecami"], a:1, w:"Dystans konwersacyjny jest mniejszy w Ameryce Łacińskiej i na południu Europy niż w Skandynawii czy USA."},
+  {c:"komunikacja", q:"Ile języków urzędowych ma Belgia?", o:["1","2","3","4"], a:2, w:"Trzy: niderlandzki (flamandzki), francuski i niemiecki."},
+  {c:"komunikacja", q:"Osobę mówiącą w wielu językach nazywamy poliglotą, a osobę mówiącą w dwóch językach to...", o:["Diglot / bilingwal","Bimlot","Dylet","Antyglot"], a:0, w:"Poprawnie: dwujęzyczny (bilingwal) — po angielsku bywa też „diglot”. Trzy języki to trylingwal."},
+  {c:"komunikacja", q:"Wizerunek kciuka w górę („super!”) w Grecji i Bliskim Wschodzie bywa odbierany jako...", o:["Komplement","Gest wulgarny/obraźliwy","Znak taxi","Zachęta do jazdy"], a:1, w:"W Grecji i części Bliskiego Wschodu ma znaczenie obraźliwe — tak, jak u nas pokazywanie środkowego palca."},
+];
+
+/* ============ DANE: CIEKAWOSTKI DNIA ============ */
+const FACTS = [
+  {e:"🗣️", t:"Najdłuższe słowo polskie?", d:"„Dziewięćsetdziewięćdziesięciodziewięcionarodowościowego” liczy 54 litery i jest uznawane za jeden z najdłuższych poprawnych wyrazów języka polskiego.", s:"Encyclopaedia Britannica / słowniki polszczyzny"},
+  {e:"🎨", t:"Hangul — pismo zaprojektowane", d:"Koreańskie pismo hangul (1443–1446) jest jednym z niewielu pism świata, które dokładnie wiemy kto i kiedy stworzył: król Sejong Wielki. Kształty liter odwzorowują ułożenie narządów mowy.", s:"Encyclopaedia Britannica"},
+  {e:"🧩", t:"Baskijski — zagadka Europy", d:"Baskijski nie jest spokrewniony z żadnym innym żywym językiem świata. Przetrwał w Pirenejach mimo tysięcy lat kontaktu z językami indoeuropejskimi.", s:"Encyclopaedia Britannica"},
+  {e:"🌍", t:"~7000 języków, ale...", d:"Ethnologue kataloguje ok. 7000 żywych języków, ale prawie połowa jest zagrożona wymarciem. Ok. 40% języków ma mniej niż 1000 mówiących.", s:"Ethnologue (2025)"},
+  {e:"🎼", t:"Cztery tony życia", d:"W mandaryńskim „mā, má, mǎ, mà” to kolejno: matka, konopie, koń i przeklinać. Ton ma znaczenie gramatyczne — to nie ozdoba.", s:"Encyclopaedia Britannica"},
+  {e:"🕊️", t:"Esperanto z Białegostoku", d:"Najpopularniejszy język planowy, esperanto, opublikował w 1887 r. Ludwik Łazarz Zamenhof — okulista z Białegostoku. Szacuje się, że zna je od kilkudziesięciu tysięcy do nawet 2 mln osób.", s:"Encyclopaedia Britannica"},
+  {e:"📻", t:"Angielski „rozchylił” internet", d:"Około połowa treści internetu jest w języku angielskim, choć anglofonów (native + L2) jest „tylko” ok. 20% ludzkości.", s:"Ethnologue / W3Techs"},
+  {e:"🏝️", t:"Rekord Papui-Nowej Gwinei", d:"Papua-Nowa Gwinea, kraj wielkości jednej trzeciej Polski, ma ponad 800 języków — najwięcej na świecie.", s:"Ethnologue (2025)"},
+  {e:"🤝", t:"„Hai” nie znaczy „tak”", d:"W japońskiej konwersacji częste „hai” (aizuchi) to sygnał „słucham Cię”, a nie zgoda. Niejednokrotnie prowadziło to do nieporozumień w negocjacjach biznesowych.", s:"badania komunikacji międzykulturowej"},
+  {e:"🔤", t:"Alfabet-xl", d:"Khmerski ma najdłuższy alfabet w praktycznym użyciu — 74 litery. Rotokas (Papua-Nowa Gwinea) ma najmniejszy: ok. 11.", s:"Encyclopaedia Britannica"},
+];
+
+/* ============ DANE: BIBLIOTEKA ŹRÓDEŁ ============ */
+const RES = {
+  kursy: [
+    {n:"Deutsche Welle – Learn German", d:"Całkowicie darmowe kursy niemieckiego A1–C1 (m.in. seria „Nicos Weg”), materiały także dla nauczycieli. Oficjalna platforma niemieckiego nadawcy publicznego.", u:"https://learngerman.dw.com/pl/overview"},
+    {n:"BBC Languages (archiwum)", d:"Darmowe, archiwalne kursy i frazy w kilkudziesięciu językach od brytyjskiego nadawcy publicznego — świetne do podstaw i wymowy.", u:"https://www.bbc.co.uk/languages"},
+    {n:"Cambridge English – Learning English", d:"Darmowe ćwiczenia, gry i testy sprawdzające angielski na poziomach A1–C2 od organizatora egzaminów Cambridge.", u:"https://www.cambridgeenglish.org/pl/learning-english/"},
+    {n:"British Council – LearnEnglish", d:"Darmowe lekcje, podcasty, aplikacje i materiały do angielskiego od kultowej instytucji edukacyjnej Wielkiej Brytanii.", u:"https://learnenglish.britishcouncil.org/"},
+    {n:"TV5MONDE – Apprendre le français", d:"Darmowy francuski przez autentyczne materiały wideo; platforma wspierana przez Institut français.", u:"https://apprendre.tv5monde.com/"},
+    {n:"RFI – Français Facile", d:"Francuski przez wiadomości i reportaże, z ćwiczeniami — projekt Radio France Internationale.", u:"https://francaisfacile.rfi.fr/"},
+    {n:"Instituto Cervantes", d:"Oficjalna instytucja państwa hiszpańskiego ds. promocji języka; materiały, egzaminy DELE i platforma e-learningowa AVE.", u:"https://cervantes.es/"},
+    {n:"Goethe-Institut", d:"Oficjalna instytucja kulturalna Niemiec: darmowe ćwiczenia online, egzaminy i praktyka języka od A1 do C2.", u:"https://www.goethe.de/de/spr.html"},
+    {n:"Società Dante Alighieri", d:"Włoska instytucja promująca język i kulturę Włoch; certyfikaty PLIDA i materiały edukacyjne.", u:"https://ladante.it/"},
+    {n:"Polonicum UW (polski jako obcy)", d:"Darmowe materiały do nauki polskiego dla cudzoziemców od ośrodka Uniwersytetu Warszawskiego — przydatne także dla poliglotów uczących się polskiego.", u:"https://www.polonicum.uw.edu.pl/"},
+  ],
+  fora: [
+    {n:"WordReference Forums", d:"Jedno z największych forów językowych świata — dyskusje o słówku i gramatyce w dziesiątkach par językowych, z udziałem native speakerów.", u:"https://forum.wordreference.com/"},
+    {n:"Reddit: r/languagelearning", d:"Ogromna społeczność uczących się: metody, motywacja, Q&A, cotygodniowe wątki „what did you do this week?”. Społeczność anglojęzyczna.", u:"https://www.reddit.com/r/languagelearning/"},
+    {n:"Reddit: r/Polska i r/learnpolish", d:"Społeczności dotyczące polskiego: r/learnpolish to miejsce pytań dla uczących się polskiego, r/Polska — dla ogólnych dyskusji.", u:"https://www.reddit.com/r/learnpolish/"},
+    {n:"Polyglot Club", d:"Społeczność wymiany językowej (ponad 770 tys. członków): fora, czaty, spotkania na żywo w wielu miastach świata.", u:"https://polyglotclub.com/"},
+    {n:"UniLang Community", d:"Założone w 2001 r. forum i portal dla miłośników języków: kursy, dyskusje gramatyczne, zasoby w setkach języków.", u:"https://www.unilang.org/"},
+    {n:"italki – Community", d:"Darmowa część społecznościowa platformy italki: posty, poprawianie tekstu przez native speakerów, pytania językowe.", u:"https://community.italki.com/"},
+    {n:"HiNative", d:"Serwis pytań i odpowiedzi z native speakerami ze 170+ krajów — idealne do dopytania o niuanse kulturowe i wymowę.", u:"https://hinative.com/"},
+    {n:"Busuu Community", d:"Społeczność ok. 80 mln użytkowników: poprawianie ćwiczeń przez native speakerów, wymiany językowe.", u:"https://www.busuu.com/"},
+  ],
+  poligloci: [
+    {n:"Luca Lampariello", d:"Włoski poliglota i coach (14+ języków, 30 lat doświadczenia). Blog i metoda „bidirectional translation” — setki darmowych artykułów.", u:"https://www.lucalampariello.com/"},
+    {n:"Steve Kaufmann (LingQ)", d:"Kanadyjski poliglota (20+ języków), twórca platformy LingQ i kanału YouTube. Evangelista nauki przez czytanie i słuchanie.", u:"https://www.lingq.com/"},
+    {n:"Benny Lewis – Fluent in 3 Months", d:"Irlandzki autor bestselleru o nauce języków; kładzie nacisk na mówienie od pierwszego dnia. Darmowe artykuły i podcast.", u:"https://www.fluentin3months.com/"},
+    {n:"Richard Simcott – Speaking Fluently", d:"Brytyjski poliglota mówiący w ponad 40 językach; współzałożyciel Polyglot Conference. Blog i praktyczne porady.", u:"https://www.speakingfluently.com/"},
+    {n:"Lýdia Machová – Language Mentoring", d:"Słowacka poliglotka (9 języków), prelegentka TED „The secrets of learning a new language”. Metoda „language mentor”.", u:"https://www.languagementoring.com/"},
+    {n:"Polyglot Conference", d:"Międzynarodowe zjazdowe wydarzenie dla poliglotów i pasjonatów języków — wykłady, warsztaty, spotkania na żywo.", u:"https://polyglotconference.com/"},
+    {n:"Polyglot Gathering", d:"Coroczne spotkanie społeczności wielojęzycznej (Praga/online): prelekcje o nauce języków, językach planowych i lingwistyce.", u:"https://www.polyglotgather.com/"},
+  ],
+};
+
+/* ============ STAN GRY ============ */
+let state = {cat:"mix", deck:[], idx:0, score:0, streak:0, lives:3, answered:false};
+
+function $(id){return document.getElementById(id);}
+function show(s){
+  document.querySelectorAll(".screen").forEach(e=>e.classList.remove("active"));
+  $("scr-"+s).classList.add("active");
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+/* menu -> wybór kategorii */
+function startQuiz(){ show("start"); }
+
+document.querySelectorAll("#catPills .pill").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    document.querySelectorAll("#catPills .pill").forEach(x=>x.classList.remove("sel"));
+    b.classList.add("sel");
+    state.cat = b.dataset.cat;
+    sfx("click");
+  });
+});
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+function beginRound(){
+  const pool = state.cat==="mix" ? Q : Q.filter(q=>q.c===state.cat);
+  state.deck = shuffle(pool).slice(0, 12);
+  state.deck = state.deck.map(q=>{
+    const idx = [0,1,2,3].sort(()=>Math.random()-.5);
+    const o = idx.map(i=>q.o[i]);
+    return {...q, o, a: idx.indexOf(q.a)};
+  });
+  state.idx=0; state.score=0; state.streak=0; state.lives=3;
+  show("quiz"); renderQ();
+}
+function renderQ(){
+  const q = state.deck[state.idx];
+  state.answered=false;
+  $("score").textContent=state.score;
+  $("qnum").textContent=state.idx+1;
+  $("qtotal").textContent=state.deck.length;
+  $("streak").textContent=state.streak;
+  $("hearts").textContent="❤️".repeat(state.lives)+"🖤".repeat(3-state.lives);
+  $("qcat").textContent=CATS[q.c].n;
+  $("qtext").textContent=q.q;
+  $("explain").innerHTML="";
+  $("btnNext").classList.add("hidden");
+  const box=$("opts"); box.innerHTML="";
+  q.o.forEach((txt,i)=>{
+    const b=document.createElement("button");
+    b.className="opt"; b.textContent=txt;
+    b.onclick=()=>answer(i,b);
+    box.appendChild(b);
+  });
+}
+function answer(i, btn){
+  if(state.answered) return;
+  state.answered=true;
+  const q = state.deck[state.idx];
+  const opts=[...document.querySelectorAll("#scr-quiz .opt")];
+  opts.forEach(b=>b.disabled=true);
+  opts[q.a].classList.add("correct");
+  if(i===q.a){
+    state.streak++;
+    const bonus = state.streak>=3 ? 5 : 0;
+    state.score += 10 + bonus;
+    $("explain").innerHTML="<b class='ok'>✅ Dobrze! +"+(10+bonus)+(bonus?" (bonus za serię 🔥)":"")+"</b> "+q.w;
+    sfx("correct");
+  }else{
+    btn.classList.add("wrong");
+    state.streak=0; state.lives--;
+    $("explain").innerHTML="<b class='no'>❌ Pudło.</b> "+q.w;
+    sfx("wrong");
+  }
+  $("score").textContent=state.score;
+  $("streak").textContent=state.streak;
+  $("hearts").textContent="❤️".repeat(state.lives)+"🖤".repeat(3-state.lives);
+  $("btnNext").textContent = (state.lives<=0 || state.idx>=state.deck.length-1) ? "Zobacz wynik →" : "Dalej →";
+  $("btnNext").classList.remove("hidden");
+}
+function nextQ(){
+  sfx("click");
+  if(state.lives<=0 || state.idx>=state.deck.length-1){ showResult(); return; }
+  state.idx++; renderQ();
+}
+function showResult(){
+  $("finalScore").textContent=state.score;
+  let rank, desc;
+  if(state.score>=150){rank="🏆 Hiperpoliglota"; desc="Znasz języki jak pięć palców u ręki. Czas na Polyglot Gathering?";}
+  else if(state.score>=120){rank="🧠 Poliglota"; desc="Wybitny wynik! Twoja wiedza językowa robi wrażenie.";}
+  else if(state.score>=80){rank="🎓 Lingwista"; desc="Solidna wiedza. Doskonal się dalej — biblioteka źródeł czeka!";}
+  else if(state.score>=40){rank="✈️ Podróżnik"; desc="Dobry start. Zaglądaj do zakładki „Ciekawostka dnia”.";}
+  else {rank="🌱 Nowicjusz"; desc="Każdy poliglota kiedyś zaczynał. Spróbuj jeszcze raz!";}
+  $("rank").textContent=rank;
+  $("rankDesc").textContent=desc;
+  show("result");
+  sfx("finish");
+}
+
+/* ciekawostki */
+let factIdx=0;
+function renderFact(){
+  const f=FACTS[factIdx];
+  $("factBox").innerHTML='<div class="em">'+f.e+'</div><div class="t"><b>'+f.t+'</b><br>'+f.d+'<div class="src">Źródło: '+f.s+'</div></div>';
+}
+function nextFact(){ factIdx=(factIdx+1)%FACTS.length; renderFact(); sfx("click"); }
+
+/* biblioteka */
+function renderRes(){
+  Object.keys(RES).forEach(tab=>{
+    const box=$("tab-"+tab); box.innerHTML="";
+    RES[tab].forEach(r=>{
+      const c=document.createElement("div"); c.className="card";
+      c.innerHTML='<h3>'+r.n+(tab==="kursy"?'<span class="badge">DARMOWE</span>':'')+'</h3><div class="desc">'+r.d+'</div><a class="link" href="'+r.u+'" target="_blank" rel="noopener">Otwórz stronę ↗</a>';
+      box.appendChild(c);
+    });
+  });
+}
+document.querySelectorAll("#scr-res .pill").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    document.querySelectorAll("#scr-res .pill").forEach(x=>x.classList.remove("sel"));
+    b.classList.add("sel");
+    Object.keys(RES).forEach(t=>$("tab-"+t).classList.toggle("hidden", t!==b.dataset.tab));
+    sfx("click");
+  });
+});
+
+/* ============ MOTYW ============ */
+const saved = (()=>{try{return JSON.parse(localStorage.getItem("polyglota")||"{}")}catch(e){return{}}})();
+function setTheme(t){
+  document.documentElement.dataset.theme=t;
+  $("btnTheme").textContent = t==="dark" ? "☀️" : "🌙";
+  saved.theme=t; save();
+}
+$("btnTheme").onclick=()=>{setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"); sfx("click");};
+if(saved.theme) setTheme(saved.theme);
+else if(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) setTheme("dark");
+function save(){try{localStorage.setItem("polyglota", JSON.stringify(saved))}catch(e){}}
+
+/* ============ AUDIO ============ */
+let ac=null, musicOn=!!saved.music, sfxOn=!!saved.sfx;
+function audio(){ if(!ac){ try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){} } if(ac&&ac.state==="suspended") ac.resume(); return ac; }
+function note(freq, t, dur, type, vol){
+  const c=audio(); if(!c) return;
+  const o=c.createOscillator(), g=c.createGain();
+  o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t+0.02);
+  g.gain.exponentialRampToValueAtTime(0.001, t+dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t); o.stop(t+dur+0.05);
+}
+/* prosta pętla muzyczna: łagodne arpeggio I–V–vi–IV */
+const CHORDS=[[261.6,329.6,392,523.2],[196,246.9,392,493.9],[220,261.6,329.6,440],[174.6,220,261.6,349.2]];
+let musicTimer=null, chordIdx=0;
+function playBar(){
+  if(!musicOn) return;
+  const c=audio(); if(!c) return;
+  const t=c.currentTime+0.05, ch=CHORDS[chordIdx%CHORDS.length];
+  ch.forEach((f,i)=>{
+    note(f, t+i*0.55, 1.1, "sine", 0.05);
+    note(f/2, t, 2.2, "triangle", 0.03);
+  });
+  chordIdx++;
+  musicTimer=setTimeout(playBar, 2300);
+}
+function music(on){
+  musicOn=on;
+  $("btnMusic").classList.toggle("off", !on);
+  saved.music=on; save();
+  clearTimeout(musicTimer);
+  if(on) playBar();
+}
+$("btnMusic").onclick=()=>{music(!musicOn); sfx("click");};
+function sfx(kind){
+  if(!sfxOn) return;
+  const c=audio(); if(!c) return;
+  const t=c.currentTime;
+  if(kind==="click") note(660, t, .07, "square", .04);
+  if(kind==="correct"){ note(523, t, .12, "sine", .09); note(784, t+.12, .2, "sine", .09); }
+  if(kind==="wrong"){ note(220, t, .18, "sawtooth", .06); note(180, t+.15, .25, "sawtooth", .06); }
+  if(kind==="finish"){ [523,659,784,1046].forEach((f,i)=>note(f, t+i*.14, .3, "sine", .08)); }
+}
+function sfxToggle(){
+  sfxOn=!sfxOn;
+  $("btnSfx").classList.toggle("off", !sfxOn);
+  saved.sfx=sfxOn; save();
+  if(sfxOn) sfx("click");
+}
+$("btnSfx").onclick=sfxToggle;
+$("btnMusic").classList.toggle("off", !musicOn);
+$("btnSfx").classList.toggle("off", !sfxOn);
+
+/* start audio po pierwszej interakcji (polityka przeglądarek) */
+document.addEventListener("pointerdown", function once(){
+  if(musicOn) music(true);
+  document.removeEventListener("pointerdown", once);
+});
+
+/* init */
+renderFact();
+renderRes();
+</script>
+</body>
+</html>
